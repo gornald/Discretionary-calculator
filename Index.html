@@ -1,0 +1,489 @@
+<!doctype html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Discretionary $250 Builder</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background:#f6f7f9; position: relative; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 16px; padding-top: 50px; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); margin-bottom: 12px; }
+    h1 { font-size: 18px; margin: 0 0 10px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    label { font-size: 12px; color:#555; display:block; margin-bottom:6px; }
+    input, select { width: 100%; padding: 10px; border:1px solid #d7dbe2; border-radius: 10px; font-size: 15px; }
+    .col { flex: 1 1 220px; }
+    button { padding: 10px 12px; border:0; border-radius: 10px; font-size: 15px; cursor:pointer; }
+    .btn { background:#111827; color:#fff; }
+    .btn2 { background:#e5e7eb; }
+    .muted { color:#6b7280; font-size: 12px; }
+    .status { font-size: 15px; font-weight: 600; }
+    .ok { color: #047857; }
+    .bad { color: #b91c1c; }
+    ul { margin: 8px 0 0; padding-left: 18px; }
+    .pill { display:inline-block; padding: 4px 8px; border-radius: 999px; background:#eef2ff; color:#3730a3; font-size: 12px; margin-left: 6px; }
+    .basket-item { display:flex; justify-content:space-between; gap:8px; padding: 8px; border:1px solid #eef0f4; border-radius: 10px; margin-top: 8px; }
+    .basket-item b { font-weight:600; }
+    .small { font-size: 12px; color:#6b7280; }
+    .right { text-align:right; }
+    .hidden { display:none; }
+    .lang-toggle { position: fixed; top: 12px; right: 12px; background: #3b82f6; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 0; z-index: 1000; }
+    .lang-toggle:hover { background: #2563eb; }
+  </style>
+</head>
+<body>
+  <button class="lang-toggle" id="langBtn">Español</button>
+  
+  <div class="wrap">
+    <div class="card" style="background:#fef3c7; border-left:4px solid #f59e0b;">
+      <div style="font-size:14px; font-weight:600; color:#92400e; margin-bottom:6px;" data-i18n="warning-title">⚠️ Important</div>
+      <div style="font-size:13px; color:#78350f; margin-bottom:8px;" data-i18n="warning-main">What looks dirty and needs to be addressed should be considered first when building your list.</div>
+      <div style="font-size:13px; font-weight:600; color:#92400e;" data-i18n="warning-baptism">💡 If your building has a baptism font, consider "Baptism glass and mirror" first - it's a priority task.</div>
+    </div>
+
+    <div class="card">
+      <h1><span data-i18n="page-title">Discretionary $250 Builder</span> <span class="pill" data-i18n="prices-hidden">prices hidden</span></h1>
+      <div class="row">
+        <div class="col">
+          <label data-i18n="pin-label">PIN</label>
+          <input id="pin" type="password" data-i18n-placeholder="pin-placeholder" placeholder="Enter PIN" />
+          <div class="muted" data-i18n="pin-hint">This PIN is required to use the tool. (Link alone isn't enough.)</div>
+        </div>
+        <div class="col" style="align-self:flex-end;">
+          <button class="btn" id="loadBtn" data-i18n="load-btn">Load tasks</button>
+        </div>
+      </div>
+      <div id="loadMsg" class="muted" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card hidden" id="workCard">
+      <h1 data-i18n="work-title">Add discretionary work</h1>
+      
+      <div id="taskRows"></div>
+
+      <div style="margin-top:12px;">
+        <button class="btn2" id="addRowBtn" data-i18n="add-task-btn">+ Add another task</button>
+      </div>
+
+      <div style="margin-top:16px; padding-top:16px; border-top:1px solid #e5e7eb;">
+        <button class="btn" id="calcBtn" data-i18n="calc-btn">Check target + suggest combos</button>
+        <button class="btn2" id="clearBtn" style="margin-left:8px;" data-i18n="clear-btn">Clear all</button>
+        <span class="muted" id="calcMsg" style="margin-left:10px;"></span>
+      </div>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <h1 data-i18n="result-title">Result</h1>
+      <div id="statusLine" class="status"></div>
+      <div id="suggestions"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      tasks: [],
+      rowCount: 0,
+      currentLang: 'en'
+    };
+
+    const translations = {
+      en: {
+        'warning-title': '⚠️ Important',
+        'warning-main': 'What looks dirty and needs to be addressed should be considered first when building your list.',
+        'warning-baptism': '💡 If your building has a baptism font, consider "Baptism glass and mirror" first - it\'s a priority task. The tile renewal process for the font is also important but should be coordinated separately.',
+        'page-title': 'Discretionary $250 Builder',
+        'prices-hidden': 'prices hidden',
+        'pin-label': 'PIN',
+        'pin-placeholder': 'Enter PIN',
+        'pin-hint': 'This PIN is required to use the tool. (Link alone isn\'t enough.)',
+        'load-btn': 'Load tasks',
+        'work-title': 'Add discretionary work',
+        'add-task-btn': '+ Add another task',
+        'calc-btn': 'Check target + suggest combos',
+        'clear-btn': 'Clear all',
+        'result-title': 'Result',
+        'task-label': 'Task',
+        'qty-label': 'Quantity',
+        'qty-placeholder': 'e.g., 10',
+        'remove-btn': 'Remove',
+        'unit-prefix': 'Unit: ',
+        'loading': 'Loading…',
+        'loaded-tasks': 'Loaded {count} tasks.',
+        'calculating': 'Calculating…',
+        'add-one-task': 'Please add at least one task with a quantity.',
+        'no-suggestions': 'No suggestions needed (or none found within limits).',
+        'suggested-combos': 'Suggested add-on combos (task + qty only):',
+        'option': 'Option',
+        'add-option-btn': 'Add this option to my list',
+        'entry_glass': 'Entry glass - all entrances',
+        'stove_sides': 'Stove sides',
+        'oven_interior': 'Oven interior (time varies)',
+        'upholstery': 'Upholstery spot cleaning',
+        'lights_dust': 'Light dusting',
+        'lights_clean': 'Light cleaning (wet/removal)',
+        'vents_dust': 'Vent dusting',
+        'vents_clean': 'Vent cleaning (remove + detail)',
+        'door_handles': 'Door handles (polish)',
+        'kick_guards': 'Kick guards',
+        'basketball_clean': 'Basketball backboards (set)',
+        'chalkboard_trays': 'Chalkboard trays',
+        'baptism_acid': 'Baptism acid wash',
+        'baptism_glass': 'Baptism glass and mirror (PRIORITY)',
+        'janitor_sink': 'Janitor sink',
+        'scuff_marks': 'Scuff marks removal',
+        'carpet_extract': 'Carpet extraction',
+        'tile_scrub': 'Tile scrub',
+        'strip_wax': 'Strip & wax',
+        'custom_time': 'Custom task (time-based, $30/hr)',
+        'good-fit': 'Good fit',
+        'exact-match': 'Exact match',
+        'slightly-under': 'Slightly under (within tolerance)',
+        'slightly-over': 'Slightly over (within tolerance)'
+      },
+      es: {
+        'warning-title': '⚠️ Importante',
+        'warning-main': 'Lo que se ve sucio y necesita atención debe considerarse primero al hacer su lista.',
+        'warning-baptism': '💡 Si su edificio tiene una fuente bautismal, considere "Vidrio y espejo del bautisterio" primero - es una tarea prioritaria. El proceso de renovación de azulejos para la fuente también es importante pero debe coordinarse por separado.',
+        'page-title': 'Constructor Discrecional de $250',
+        'prices-hidden': 'precios ocultos',
+        'pin-label': 'PIN',
+        'pin-placeholder': 'Ingrese PIN',
+        'pin-hint': 'Este PIN es requerido para usar la herramienta. (El enlace solo no es suficiente.)',
+        'load-btn': 'Cargar tareas',
+        'work-title': 'Agregar trabajo discrecional',
+        'add-task-btn': '+ Agregar otra tarea',
+        'calc-btn': 'Verificar objetivo + sugerir combinaciones',
+        'clear-btn': 'Borrar todo',
+        'result-title': 'Resultado',
+        'task-label': 'Tarea',
+        'qty-label': 'Cantidad',
+        'qty-placeholder': 'ej., 10',
+        'remove-btn': 'Eliminar',
+        'unit-prefix': 'Unidad: ',
+        'loading': 'Cargando…',
+        'loaded-tasks': 'Cargadas {count} tareas.',
+        'calculating': 'Calculando…',
+        'add-one-task': 'Por favor agregue al menos una tarea con cantidad.',
+        'no-suggestions': 'No se necesitan sugerencias (o no se encontraron dentro de los límites).',
+        'suggested-combos': 'Combinaciones sugeridas para agregar (tarea + cantidad solamente):',
+        'option': 'Opción',
+        'add-option-btn': 'Agregar esta opción a mi lista',
+        'entry_glass': 'Vidrio de entrada - todas las entradas',
+        'stove_sides': 'Lados de la estufa',
+        'oven_interior': 'Interior del horno (tiempo varía)',
+        'upholstery': 'Limpieza de manchas en tapicería',
+        'lights_dust': 'Quitar polvo de luces',
+        'lights_clean': 'Limpieza de luces (húmedo/remoción)',
+        'vents_dust': 'Quitar polvo de rejillas',
+        'vents_clean': 'Limpieza de rejillas (remover + detalle)',
+        'door_handles': 'Manijas de puertas (pulir)',
+        'kick_guards': 'Protectores de patadas',
+        'basketball_clean': 'Tableros de baloncesto (juego)',
+        'chalkboard_trays': 'Bandejas de pizarra',
+        'baptism_acid': 'Lavado ácido del bautisterio',
+        'baptism_glass': 'Vidrio y espejo del bautisterio (PRIORIDAD)',
+        'janitor_sink': 'Fregadero de conserje',
+        'scuff_marks': 'Remoción de marcas de rozadura',
+        'carpet_extract': 'Extracción de alfombra',
+        'tile_scrub': 'Fregar azulejos',
+        'strip_wax': 'Decapar y encerar',
+        'custom_time': 'Tarea personalizada (por tiempo, $30/hr)',
+        'good-fit': 'Buen ajuste',
+        'exact-match': 'Coincidencia exacta',
+        'slightly-under': 'Levemente bajo (dentro de tolerancia)',
+        'slightly-over': 'Levemente alto (dentro de tolerancia)'
+      }
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function t(key, vars = {}) {
+      let text = translations[state.currentLang][key] || translations.en[key] || key;
+      Object.keys(vars).forEach(k => {
+        text = text.replace(`{${k}}`, vars[k]);
+      });
+      return text;
+    }
+
+    function updateLanguage() {
+      // Update all elements with data-i18n attribute
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+
+      // Update placeholders
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        el.placeholder = t(key);
+      });
+
+      // Update existing task rows
+      document.querySelectorAll('.task-select').forEach(select => {
+        const currentValue = select.value;
+        select.innerHTML = '';
+        state.tasks.forEach(task => {
+          const opt = document.createElement('option');
+          opt.value = task.key;
+          opt.textContent = t(task.key);
+          opt.dataset.unit = task.unit;
+          select.appendChild(opt);
+        });
+        select.value = currentValue;
+      });
+
+      // Update unit hints
+      document.querySelectorAll('.task-unit').forEach(unitEl => {
+        const rowId = unitEl.dataset.row;
+        const select = document.querySelector(`.task-select[data-row="${rowId}"]`);
+        if (select && select.value) {
+          const opt = select.options[select.selectedIndex];
+          const unit = opt ? opt.dataset.unit : '';
+          unitEl.textContent = unit ? `${t('unit-prefix')}${unit}` : '';
+        }
+      });
+
+      // Update remove buttons
+      document.querySelectorAll('.remove-row').forEach(btn => {
+        btn.textContent = t('remove-btn');
+      });
+
+      // Update language button
+      $('langBtn').textContent = state.currentLang === 'en' ? 'Español' : 'English';
+      
+      // Update labels in task rows
+      document.querySelectorAll('[data-row-id]').forEach(row => {
+        const taskLabel = row.querySelector('label:first-of-type');
+        const qtyLabel = row.querySelector('label:last-of-type');
+        if (taskLabel) taskLabel.textContent = t('task-label');
+        if (qtyLabel) qtyLabel.textContent = t('qty-label');
+        
+        const qtyInput = row.querySelector('.task-qty');
+        if (qtyInput) qtyInput.placeholder = t('qty-placeholder');
+      });
+    }
+
+    function setMsg(el, msg) {
+      el.textContent = msg || '';
+    }
+
+    function createTaskRow() {
+      const rowId = state.rowCount++;
+      const container = $('taskRows');
+      
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.rowId = rowId;
+      row.style.marginBottom = '12px';
+      row.style.padding = '12px';
+      row.style.background = '#f9fafb';
+      row.style.borderRadius = '10px';
+      
+      const taskCol = document.createElement('div');
+      taskCol.className = 'col';
+      taskCol.innerHTML = `
+        <label>${t('task-label')}</label>
+        <select class="task-select" data-row="${rowId}"></select>
+      `;
+      
+      const qtyCol = document.createElement('div');
+      qtyCol.className = 'col';
+      qtyCol.innerHTML = `
+        <label>${t('qty-label')}</label>
+        <input type="number" class="task-qty" data-row="${rowId}" min="1" step="1" placeholder="${t('qty-placeholder')}" />
+        <div class="muted task-unit" data-row="${rowId}"></div>
+      `;
+      
+      const btnCol = document.createElement('div');
+      btnCol.style.alignSelf = 'flex-end';
+      btnCol.innerHTML = `<button class="btn2 remove-row" data-row="${rowId}">${t('remove-btn')}</button>`;
+      
+      row.appendChild(taskCol);
+      row.appendChild(qtyCol);
+      row.appendChild(btnCol);
+      container.appendChild(row);
+      
+      // Populate select
+      const select = row.querySelector('.task-select');
+      state.tasks.forEach(task => {
+        const opt = document.createElement('option');
+        opt.value = task.key;
+        opt.textContent = t(task.key);
+        opt.dataset.unit = task.unit;
+        select.appendChild(opt);
+      });
+      
+      // Update unit hint on change
+      select.addEventListener('change', () => {
+        const opt = select.options[select.selectedIndex];
+        const unit = opt ? opt.dataset.unit : '';
+        const unitHint = row.querySelector('.task-unit');
+        unitHint.textContent = unit ? `${t('unit-prefix')}${unit}` : '';
+      });
+      
+      // Trigger initial unit hint
+      select.dispatchEvent(new Event('change'));
+      
+      // Remove button
+      btnCol.querySelector('.remove-row').addEventListener('click', () => {
+        row.remove();
+      });
+    }
+
+    function collectBasket() {
+      const basket = [];
+      const rows = document.querySelectorAll('[data-row-id]');
+      
+      rows.forEach(row => {
+        const rowId = row.dataset.rowId;
+        const select = row.querySelector('.task-select');
+        const qtyInput = row.querySelector('.task-qty');
+        
+        const key = select?.value;
+        const qty = Math.floor(Number(qtyInput?.value));
+        
+        if (key && Number.isFinite(qty) && qty > 0) {
+          const existing = basket.find(x => x.key === key);
+          if (existing) existing.qty += qty;
+          else basket.push({ key, qty });
+        }
+      });
+      
+      return basket;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    function show(el, yes) {
+      el.classList.toggle('hidden', !yes);
+    }
+
+    $('langBtn').addEventListener('click', () => {
+      state.currentLang = state.currentLang === 'en' ? 'es' : 'en';
+      updateLanguage();
+    });
+
+    $('loadBtn').addEventListener('click', () => {
+      const pin = $('pin').value.trim();
+      setMsg($('loadMsg'), t('loading'));
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          if (!res || !res.ok) throw new Error('Load failed.');
+          state.tasks = res.tasks || [];
+          if (!state.tasks.length) throw new Error('No tasks returned.');
+          
+          // Create first task row
+          createTaskRow();
+          
+          show($('workCard'), true);
+          show($('resultCard'), false);
+          setMsg($('loadMsg'), t('loaded-tasks', { count: state.tasks.length }));
+        })
+        .withFailureHandler((err) => {
+          setMsg($('loadMsg'), err && err.message ? err.message : 'Load failed.');
+        })
+        .getCatalog(pin);
+    });
+
+    $('addRowBtn').addEventListener('click', () => {
+      createTaskRow();
+    });
+
+    $('clearBtn').addEventListener('click', () => {
+      $('taskRows').innerHTML = '';
+      createTaskRow();
+      show($('resultCard'), false);
+    });
+
+    $('calcBtn').addEventListener('click', () => {
+      const pin = $('pin').value.trim();
+      const basket = collectBasket();
+      
+      if (!basket.length) {
+        alert(t('add-one-task'));
+        return;
+      }
+      
+      setMsg($('calcMsg'), t('calculating'));
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          setMsg($('calcMsg'), '');
+          show($('resultCard'), true);
+
+          if (!res || !res.ok) throw new Error('Compute failed.');
+
+          const statusLine = $('statusLine');
+          if (res.status === 'MET') {
+            statusLine.className = 'status ok';
+            statusLine.textContent = res.message || 'Target met.';
+          } else {
+            statusLine.className = 'status bad';
+            statusLine.textContent = res.message || 'Need more.';
+          }
+
+          renderSuggestions(res.suggestions || []);
+        })
+        .withFailureHandler((err) => {
+          setMsg($('calcMsg'), err && err.message ? err.message : 'Compute failed.');
+          show($('resultCard'), true);
+          $('statusLine').className = 'status bad';
+          $('statusLine').textContent = 'Error calculating.';
+          renderSuggestions([]);
+        })
+        .compute(pin, basket);
+    });
+
+    function renderSuggestions(suggestions) {
+      const box = $('suggestions');
+      box.innerHTML = '';
+
+      if (!suggestions.length) {
+        box.innerHTML = `<div class="muted">${t('no-suggestions')}</div>`;
+        return;
+      }
+
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<div class="muted">${t('suggested-combos')}</div>`;
+
+      suggestions.forEach((s, idx) => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.style.marginTop = '10px';
+        const items = (s.items || []).map(it => `${escapeHtml(t(it.key))} × ${it.qty}`).join('<br/>');
+        div.innerHTML = `
+          <div><b>${t('option')} ${idx + 1}</b> <span class="pill">${escapeHtml(t(s.scoreHint) || t('option'))}</span></div>
+          <div style="margin-top:8px;">${items}</div>
+          <div style="margin-top:10px;">
+            <button class="btn2">${t('add-option-btn')}</button>
+          </div>
+        `;
+
+        div.querySelector('button').addEventListener('click', () => {
+          // Add suggestion items as new rows
+          (s.items || []).forEach(it => {
+            createTaskRow();
+            const lastRow = $('taskRows').lastElementChild;
+            const select = lastRow.querySelector('.task-select');
+            const qtyInput = lastRow.querySelector('.task-qty');
+            select.value = it.key;
+            select.dispatchEvent(new Event('change'));
+            qtyInput.value = it.qty;
+          });
+          // Recompute automatically
+          $('calcBtn').click();
+        });
+
+        wrap.appendChild(div);
+      });
+
+      box.appendChild(wrap);
+    }
+  </script>
+</body>
+</html>
